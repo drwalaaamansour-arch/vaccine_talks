@@ -7312,16 +7312,20 @@ body {
 .home-newly-marquee-track {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 1.25rem;
   width: max-content;
   padding-inline: 0.35rem;
 }
 
 .home-page .home-newly-marquee-track .home-spotlight-card.home-newly-strip-card {
+  display: flex;
+  flex-direction: column;
   flex: 0 0 auto;
+  box-sizing: border-box;
   width: min(360px, calc(100vw - 5.25rem));
   max-width: min(360px, 100%);
+  min-height: 12.5rem;
 }
 
 .home-page .home-newly-marquee-track .home-spotlight-card.home-newly-strip-card--wide {
@@ -7376,7 +7380,8 @@ body {
 
 .home-newly-card-more {
   display: inline-block;
-  margin-top: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
   color: #40606d;
   font-weight: 600;
   font-size: 0.95rem;

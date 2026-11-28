@@ -110,7 +110,7 @@ export const ARTICLE_META = {
   hcpHepatitisB: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
   hcpHepatitisAB: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
   hcpHpv: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
-  hcpMeningococcal: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
+  hcpMeningococcal: { added: 'NOVEMBER 29, 2025', lastUpdated: 'NOVEMBER 28, 2026' },
   hcpMmr: { added: 'NOVEMBER 29, 2025', lastUpdated: 'OCTOBER 16, 2026' },
   hcpPneumococcal: { added: 'NOVEMBER 29, 2025', lastUpdated: 'AUGUST 18, 2026' },
   hcpPolio: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
@@ -173,7 +173,7 @@ export const ARTICLE_META = {
   faqContraindications: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JUNE 04, 2026' },
 
   // Document library
-  docPneumococcal: { added: 'NOVEMBER 29, 2025', lastUpdated: 'JULY 16, 2026' },
+  docPneumococcal: { added: 'NOVEMBER 29, 2025', lastUpdated: 'NOVEMBER 28, 2026' },
   docVaricella: { added: 'NOVEMBER 29, 2025', lastUpdated: 'MARCH 28, 2026' },
   docStorage: { added: 'NOVEMBER 29, 2025', lastUpdated: 'MARCH 28, 2026' },
   docShingles: { added: 'NOVEMBER 29, 2025', lastUpdated: 'SEPTEMBER 12, 2026' },

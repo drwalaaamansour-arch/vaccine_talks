@@ -399,6 +399,44 @@ function Pcv21CapvaxiveSpotlightCard({ duplicate }: { duplicate?: boolean }) {
   );
 }
 
+function PcvPositionPaperSpotlightCard({ duplicate }: { duplicate?: boolean }) {
+  return (
+    <a
+      href="/doc/pneumococcal#pcv-position-paper"
+      className="newly-added-card home-spotlight-card home-newly-strip-card"
+      aria-hidden={duplicate ? true : undefined}
+      tabIndex={duplicate ? -1 : undefined}
+    >
+      <h3 className="home-newly-card-title">
+        Pneumococcal conjugate vaccines — position paper (PDF)
+      </h3>
+      <p className="home-newly-card-body">
+        New PCV position paper on the Pneumococcal documents page — guidance for conjugate vaccine
+        schedules, catch-up, and adult use. Preview in the browser or download the PDF.
+      </p>
+      <span className="home-newly-card-more">Read more →</span>
+    </a>
+  );
+}
+
+function MenquadfiSmpcSpotlightCard({ duplicate }: { duplicate?: boolean }) {
+  return (
+    <a
+      href="/hcp/meningococcal#inserts"
+      className="newly-added-card home-spotlight-card home-newly-strip-card"
+      aria-hidden={duplicate ? true : undefined}
+      tabIndex={duplicate ? -1 : undefined}
+    >
+      <h3 className="home-newly-card-title">MenQuadfi SmPC — product insert</h3>
+      <p className="home-newly-card-body">
+        New MenQuadfi SmPC on the HCP Meningococcal page, replacing the previous product information
+        insert.
+      </p>
+      <span className="home-newly-card-more">Read more →</span>
+    </a>
+  );
+}
+
 function AdultRespiratoryEgyptPdfSpotlightCard({ duplicate }: { duplicate?: boolean }) {
   return (
     <a
@@ -534,6 +572,8 @@ function RecombinantShinglesCardiovascularSpotlightCard({ duplicate }: { duplica
 }
 
 const NEWLY_ADDED_SPOTLIGHT_ORDER: NewlyAddedCardComponent[] = [
+  PcvPositionPaperSpotlightCard,
+  MenquadfiSmpcSpotlightCard,
   InfluenzaSeasonInsertsSpotlightCard,
   MrCampaign2026SpotlightCard,
   AspleniaVaccinationPdfsSpotlightCard,
