@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toIsoDate } from '@/lib/vaccine-checker/date-utils';
 import type { CheckerInput, VaccineRecommendation } from '@/lib/vaccine-checker/types';
 import { getReminderEligibility } from '@/lib/reminders/reminder-eligibility';
@@ -27,6 +27,7 @@ type RecommendationReminderActionsProps = {
   labelFor: (entry: VaccineRecommendation) => string;
   refreshToken: number;
   onRemindersChanged: () => void;
+  calendarAction?: ReactNode;
 };
 
 export function RecommendationReminderActions({
@@ -38,6 +39,7 @@ export function RecommendationReminderActions({
   labelFor,
   refreshToken,
   onRemindersChanged,
+  calendarAction,
 }: RecommendationReminderActionsProps) {
   const referenceDate = checkerInput.referenceDate;
   const childScopeId = getChildScopeId(toIsoDate(checkerInput.dob));
@@ -130,7 +132,10 @@ export function RecommendationReminderActions({
   );
 
   if (uiPhase === 'hidden') {
-    return null;
+    if (!calendarAction) {
+      return null;
+    }
+    return <div className="vaccine-checker-reminder-actions">{calendarAction}</div>;
   }
 
   if (uiPhase === 'conditional_message') {
@@ -200,17 +205,20 @@ export function RecommendationReminderActions({
   return (
     <div className="vaccine-checker-reminder-actions">
       {uiPhase === 'set' && (
-        <button
-          type="button"
-          className="vaccine-checker-results-action vaccine-checker-reminder-primary"
-          disabled={busy}
-          onClick={handleSet}
-        >
-          <span className="vaccine-checker-reminder-icon" aria-hidden="true">
-            🔔
-          </span>
-          {t('reminderSetAction')}
-        </button>
+        <div className="vaccine-checker-reminder-actions-row vaccine-checker-reminder-actions-row--primary">
+          <button
+            type="button"
+            className="vaccine-checker-results-action vaccine-checker-reminder-primary"
+            disabled={busy}
+            onClick={handleSet}
+          >
+            <span className="vaccine-checker-reminder-icon" aria-hidden="true">
+              🔔
+            </span>
+            {t('reminderSetAction')}
+          </button>
+          {calendarAction}
+        </div>
       )}
 
       {uiPhase === 'scheduled' && (
@@ -274,6 +282,8 @@ export function RecommendationReminderActions({
           </div>
         </div>
       )}
+
+      {uiPhase !== 'set' && calendarAction}
 
       {feedback && (
         <p className="vaccine-checker-share-feedback vaccine-checker-reminder-feedback" role="status" aria-live="polite">

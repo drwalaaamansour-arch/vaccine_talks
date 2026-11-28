@@ -3,25 +3,24 @@
 import { useState } from 'react';
 import type { CalendarEventInput } from '@/lib/native/calendar-ics';
 import { addVaccineDueToCalendar } from '@/lib/native/calendar-native';
+import { RESULTS_CALENDAR_ACTION_CLASS } from '@/lib/reminders/reminder-ui-layout';
 
 type ResultsCalendarActionsProps = {
-  events: CalendarEventInput[];
+  event: CalendarEventInput;
   addLabel: string;
   addedLabel: string;
   language: 'en' | 'ar';
 };
 
 export function ResultsCalendarActions({
-  events,
+  event,
   addLabel,
   addedLabel,
   language,
 }: ResultsCalendarActionsProps) {
   const [status, setStatus] = useState<string | null>(null);
 
-  if (events.length === 0) return null;
-
-  const handleAdd = async (event: CalendarEventInput) => {
+  const handleAdd = async () => {
     setStatus(null);
     const result = await addVaccineDueToCalendar(event);
     if (result === 'cancelled') return;
@@ -33,24 +32,19 @@ export function ResultsCalendarActions({
   };
 
   return (
-    <div className="vaccine-checker-results-actions vaccine-checker-no-print">
-      <p className="vaccine-checker-results-copy" style={{ width: '100%', marginBottom: '0.35rem' }}>
-        {language === 'ar'
-          ? 'إضافة مواعيد الاستحقاق إلى تقويم هاتفك (على الجهاز فقط — لا يُرسل شيء إلى خوادم Vaccine Talks).'
-          : 'Add due dates to your phone calendar (device-only — nothing is sent to Vaccine Talks servers).'}
-      </p>
-      {events.map((event) => (
-        <button
-          key={`${event.date}-${event.title}`}
-          type="button"
-          className="vaccine-checker-results-action"
-          onClick={() => void handleAdd(event)}
-        >
-          <span>{addLabel}: {event.title} ({event.date})</span>
-        </button>
-      ))}
+    <div className={RESULTS_CALENDAR_ACTION_CLASS}>
+      <button
+        type="button"
+        className="vaccine-checker-results-action vaccine-checker-reminder-secondary"
+        onClick={() => void handleAdd()}
+      >
+        <span className="vaccine-checker-reminder-icon" aria-hidden="true">
+          📅
+        </span>
+        {addLabel}
+      </button>
       {status && (
-        <p className="vaccine-checker-share-feedback" role="status" aria-live="polite">
+        <p className="vaccine-checker-share-feedback vaccine-checker-reminder-feedback" role="status" aria-live="polite">
           {status}
         </p>
       )}

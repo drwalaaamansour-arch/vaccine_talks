@@ -25,5 +25,5 @@ export function getRecommendationReminderLayout(
   };
 }
 
-/** Results footer hosts calendar; reminder blocks live only in per-vaccine stacks. */
-export const RESULTS_CALENDAR_FOOTER_SLOT = 'vaccine-checker-results-footer' as const;
+/** Compact per-vaccine calendar action; lives in the reminder/action block, not the footer. */
+export const RESULTS_CALENDAR_ACTION_CLASS = 'vaccine-checker-calendar-action' as const;

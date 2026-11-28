@@ -122,16 +122,12 @@ export const MeningococcalPage: HcpVaccineProductPageProps = {
       "src": "/nimenrix.pdf"
     },
     {
-      "productName": "MenQuadfi – Product Information",
-      "src": "/Menquadfi.pdf"
+      "productName": "Smpc Menquadfi",
+      "src": "/Smpc%20Menquadfi.pdf"
     },
     {
       "productName": "AC – Product Information",
       "src": "/Ac.pdf"
-    },
-    {
-      "productName": "MenQuadfi FDA Insert",
-      "src": "/menquadfi%20FDA%20insert.pdf"
     }
   ],
   ar: buildVaccineArBundle({

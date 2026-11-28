@@ -48,7 +48,7 @@ import {
   REMINDER_BLOCK_SHELL_CLASS,
   VACCINE_RECOMMENDATION_STACK_CLASS,
 } from '@/lib/reminders/reminder-ui-layout';
-import { getSupplementalCardScheduleDateIso } from '@/lib/reminders/reminder-ui-state';
+import { getSupplementalCardScheduleDateIso, isReminderSection } from '@/lib/reminders/reminder-ui-state';
 
 function formatDate(isoDate: string | undefined, language: 'en' | 'ar'): string {
   if (!isoDate) return '';
@@ -138,6 +138,15 @@ function RecommendationCard({
   const showInlineNotes = !isNeedsReview && cardNotes.length > 0;
   const supplementalScheduleDate = getSupplementalCardScheduleDateIso(item, referenceDate);
   const reminderLayout = getRecommendationReminderLayout(item, referenceDate, section);
+  const actionLabelFor = (entry: VaccineRecommendation) => {
+    const cat = getRecommendationCategoryLabel(entry, language, t);
+    return `${cat} — ${t(entry.doseLabelKey)}`;
+  };
+  const calendarEvent =
+    isReminderSection(section) && !item.conditionalNextDose
+      ? calendarEventsFromRecommendations([item], actionLabelFor)[0] ?? null
+      : null;
+  const showActionBlock = reminderLayout.separateReminderBlockBelow || Boolean(calendarEvent);
 
   return (
     <div className={VACCINE_RECOMMENDATION_STACK_CLASS}>
@@ -189,7 +198,7 @@ function RecommendationCard({
         <p className="vaccine-checker-help">{formatDate(supplementalScheduleDate, language)}</p>
       )}
     </article>
-    {reminderLayout.separateReminderBlockBelow && (
+    {showActionBlock && (
       <div className={REMINDER_BLOCK_SHELL_CLASS}>
         <RecommendationReminderActions
           item={item}
@@ -197,12 +206,19 @@ function RecommendationCard({
           allReminderItems={allReminderItems}
           language={language}
           t={t}
-          labelFor={(entry) => {
-            const cat = getRecommendationCategoryLabel(entry, language, t);
-            return `${cat} — ${t(entry.doseLabelKey)}`;
-          }}
+          labelFor={actionLabelFor}
           refreshToken={reminderRefreshToken}
           onRemindersChanged={onRemindersChanged}
+          calendarAction={
+            calendarEvent ? (
+              <ResultsCalendarActions
+                event={calendarEvent}
+                addLabel={t('addToCalendar')}
+                addedLabel={t('calendarEventAdded')}
+                language={language}
+              />
+            ) : null
+          }
         />
       </div>
     )}
@@ -370,14 +386,6 @@ export function ResultsStep({
     () => formatShareDate(toIsoDate(referenceDate), language),
     [language, referenceDate]
   );
-
-  const calendarEvents = useMemo(() => {
-    const items = [...displayedDueNow, ...displayedEligibleNow, ...displayedUpcoming];
-    return calendarEventsFromRecommendations(items, (item) => {
-      const categoryLabel = getRecommendationCategoryLabel(item, language, t);
-      return `${categoryLabel} — ${t(item.doseLabelKey)}`;
-    });
-  }, [displayedDueNow, displayedEligibleNow, displayedUpcoming, language, t]);
 
   const shareSections = useMemo((): ResultsShareSection[] => {
     return [
@@ -605,20 +613,12 @@ export function ResultsStep({
 
           <div className="vaccine-checker-results-footer vaccine-checker-no-print">
             {checkerInput && (
-              <>
-                <ResultsCalendarActions
-                  events={calendarEvents}
-                  addLabel={t('addToCalendar')}
-                  addedLabel={t('calendarEventAdded')}
-                  language={language}
-                />
-                <ResultsActions
-                  currentStep={state.currentStep}
-                  shareTitle={t('shareResultTitle')}
-                  shareText={shareText}
-                  t={t}
-                />
-              </>
+              <ResultsActions
+                currentStep={state.currentStep}
+                shareTitle={t('shareResultTitle')}
+                shareText={shareText}
+                t={t}
+              />
             )}
 
             <button type="button" onClick={restart} className="start-button vaccine-checker-primary-action">

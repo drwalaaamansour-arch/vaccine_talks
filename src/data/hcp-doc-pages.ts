@@ -272,6 +272,12 @@ export const HCP_DOC_PAGES = {
         title: 'Adult vaccination against respiratory infections in Egypt: a review of expert opinions',
         src: '/pneumo/Adult_vaccination_against_respiratory_infections_i.pdf',
       },
+      {
+        id: 'pcv-position-paper',
+        label: 'PCV position paper',
+        title: 'PCV Position Paper',
+        src: '/pneumo/Pcv%20position%20paper.pdf',
+      },
     ],
   },
   pretermInfants: {

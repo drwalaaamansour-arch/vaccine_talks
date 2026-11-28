@@ -5,7 +5,7 @@ import { buildReminderGroupsForItems } from '@/lib/reminders/reminder-grouping';
 import {
   getRecommendationReminderLayout,
   REMINDER_BLOCK_SHELL_CLASS,
-  RESULTS_CALENDAR_FOOTER_SLOT,
+  RESULTS_CALENDAR_ACTION_CLASS,
   VACCINE_RECOMMENDATION_STACK_CLASS,
 } from '@/lib/reminders/reminder-ui-layout';
 import { getReminderCardUiPhase } from '@/lib/reminders/reminder-ui-state';
@@ -158,8 +158,9 @@ describe('reminder block layout (separate from vaccine info card)', () => {
     expect(groups[0]!.items).toHaveLength(2);
   });
 
-  it('9. calendar remains in results footer slot, not in reminder block', () => {
-    expect(RESULTS_CALENDAR_FOOTER_SLOT).toBe('vaccine-checker-results-footer');
-    expect(REMINDER_BLOCK_SHELL_CLASS).not.toBe(RESULTS_CALENDAR_FOOTER_SLOT);
+  it('9. calendar action is grouped with the vaccine action block, not the footer', () => {
+    expect(RESULTS_CALENDAR_ACTION_CLASS).toBe('vaccine-checker-calendar-action');
+    expect(REMINDER_BLOCK_SHELL_CLASS).not.toBe('vaccine-checker-results-footer');
+    expect(RESULTS_CALENDAR_ACTION_CLASS).not.toBe('vaccine-checker-results-footer');
   });
 });
