@@ -194,4 +194,134 @@ describe('conditional upcoming doses', () => {
     expect(menbBooster?.windowEnd).toBe('2028-09-23');
     expect(menbBooster?.recommendedDate).toBeUndefined();
   });
+
+  describe('Vaxneuvance conditional booster', () => {
+    function checkerInput(
+      birth: Date,
+      today: Date,
+      product: string,
+      doseDates: Date[]
+    ) {
+      const firstDoseDate = doseDates[0] ?? null;
+      const lastDoseDate = doseDates[doseDates.length - 1] ?? null;
+      return {
+        dob: birth,
+        referenceDate: today,
+        mmrDate: null,
+        mmrDates: [],
+        routineVaccinesStatus: 'complete' as const,
+        completedRoutineVisits: [],
+        vaccineHistory: [
+          {
+            category: 'pneumococcal' as const,
+            product,
+            numberOfDoses: doseDates.length,
+            firstDoseDate,
+            lastDoseDate,
+            doseDates,
+          },
+        ],
+      };
+    }
+
+    it('shows a conditional booster when Dose 1 is recorded and Dose 2 is due', () => {
+      const birth = dob(2026, 7, 20);
+      const dose1 = dob(2026, 9, 20);
+      const today = dob(2026, 11, 20);
+      const results = calculateVaccineRecommendations(
+        checkerInput(birth, today, 'vaxneuvance', [dose1])
+      );
+
+      expect(
+        results.dueNow.some(
+          (item) =>
+            item.product === 'vaxneuvance' && item.doseLabelKey === 'doseLabel_dose2'
+        )
+      ).toBe(true);
+
+      const booster = results.upcoming.find(
+        (item) =>
+          item.vaccineCategory === 'pneumococcal' &&
+          item.product === 'vaxneuvance' &&
+          item.doseLabelKey === 'doseLabel_booster' &&
+          item.conditionalNextDose
+      );
+
+      expect(booster).toBeDefined();
+      expect(booster?.status).toBe('upcoming');
+      expect(booster?.timingKind).toBe('RECOMMENDED_WINDOW');
+    });
+
+    it('calculates the booster window from DOB + 11 months, projected Dose 2 + 2 months, and DOB + 15 months', () => {
+      const birth = dob(2026, 7, 20);
+      const dose1 = dob(2026, 9, 20);
+      const today = dob(2026, 11, 20);
+      const results = calculateVaccineRecommendations(
+        checkerInput(birth, today, 'vaxneuvance', [dose1])
+      );
+
+      const booster = results.upcoming.find(
+        (item) =>
+          item.product === 'vaxneuvance' &&
+          item.doseLabelKey === 'doseLabel_booster' &&
+          item.conditionalNextDose
+      );
+
+      expect(booster?.windowStart).toBe('2027-06-20');
+      expect(booster?.windowEnd).toBe('2027-10-20');
+      expect(booster?.recommendedDate).toBeUndefined();
+    });
+
+    it('does not add a duplicate conditional booster when 2 or more Vaxneuvance doses are already recorded', () => {
+      const birth = dob(2026, 7, 20);
+      const dose1 = dob(2026, 9, 20);
+      const dose2 = dob(2026, 11, 20);
+      const today = dob(2026, 11, 20);
+      const results = calculateVaccineRecommendations(
+        checkerInput(birth, today, 'vaxneuvance', [dose1, dose2])
+      );
+
+      const conditionalBoosters = [
+        ...results.dueNow,
+        ...results.eligibleNow,
+        ...results.upcoming,
+      ].filter(
+        (item) =>
+          item.product === 'vaxneuvance' &&
+          item.doseLabelKey === 'doseLabel_booster' &&
+          item.conditionalNextDose
+      );
+
+      expect(conditionalBoosters).toHaveLength(0);
+      expect(
+        [...results.dueNow, ...results.upcoming].some(
+          (item) =>
+            item.product === 'vaxneuvance' &&
+            item.doseLabelKey === 'doseLabel_booster' &&
+            !item.conditionalNextDose
+        )
+      ).toBe(true);
+    });
+
+    it.each(['prevenar13', 'prevenar20', 'synflorix'] as const)(
+      'does not create a Vaxneuvance conditional booster for %s',
+      (product) => {
+        const birth = dob(2026, 7, 20);
+        const dose1 = dob(2026, 9, 20);
+        const today = dob(2026, 11, 20);
+        const results = calculateVaccineRecommendations(
+          checkerInput(birth, today, product, [dose1])
+        );
+
+        expect(
+          [...results.dueNow, ...results.eligibleNow, ...results.upcoming].some(
+            (item) =>
+              item.vaccineCategory === 'pneumococcal' &&
+              item.conditionalNextDose &&
+              item.doseLabelKey === 'doseLabel_booster'
+          )
+        ).toBe(false);
+      }
+    );
+  });
 });

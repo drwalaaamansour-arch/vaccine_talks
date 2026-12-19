@@ -1,8 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { RecommendationReminderActions } from '@/components/wizard/RecommendationReminderActions';
 import { BrandName } from '@/components/wizard/BrandName';
 import { ResultsActions } from '@/components/wizard/ResultsActions';
+import { ResultsCalendarActions } from '@/components/wizard/ResultsCalendarActions';
+import { calendarEventsFromRecommendations } from '@/lib/native/checker-calendar-events';
 import { ResultsEducationalCta } from '@/components/wizard/ResultsEducationalCta';
 import { WizardStepLayout } from '@/components/wizard/WizardStepLayout';
 import { toIsoDate } from '@/lib/vaccine-checker/date-utils';
@@ -40,6 +43,12 @@ import {
   type ResultsSectionKind,
 } from '@/lib/vaccine-checker/result-presentation';
 import { VACCINE_RESULT_CARD_CLASS } from '@/components/wizard/vaccine-result-card-styles';
+import {
+  getRecommendationReminderLayout,
+  REMINDER_BLOCK_SHELL_CLASS,
+  VACCINE_RECOMMENDATION_STACK_CLASS,
+} from '@/lib/reminders/reminder-ui-layout';
+import { getSupplementalCardScheduleDateIso, isReminderSection } from '@/lib/reminders/reminder-ui-state';
 
 function formatDate(isoDate: string | undefined, language: 'en' | 'ar'): string {
   if (!isoDate) return '';
@@ -96,6 +105,9 @@ function RecommendationCard({
   section,
   referenceDate,
   checkerInput,
+  allReminderItems,
+  reminderRefreshToken,
+  onRemindersChanged,
 }: {
   item: VaccineRecommendation;
   t: (key: string, params?: Record<string, string>) => string;
@@ -103,6 +115,9 @@ function RecommendationCard({
   section: ResultsSectionKind;
   referenceDate: Date;
   checkerInput: NonNullable<ReturnType<typeof wizardStateToCheckerInput>>;
+  allReminderItems: VaccineRecommendation[];
+  reminderRefreshToken: number;
+  onRemindersChanged: () => void;
 }) {
   const categoryLabel = getRecommendationCategoryLabel(item, language, t);
   const productLabel = getProductDisplayLabel(item.product);
@@ -121,8 +136,20 @@ function RecommendationCard({
   const isNeedsReview = section === 'needsReview';
   const cardNotes = getDisplayCardNoteKeys(item, checkerInput);
   const showInlineNotes = !isNeedsReview && cardNotes.length > 0;
+  const supplementalScheduleDate = getSupplementalCardScheduleDateIso(item, referenceDate);
+  const reminderLayout = getRecommendationReminderLayout(item, referenceDate, section);
+  const actionLabelFor = (entry: VaccineRecommendation) => {
+    const cat = getRecommendationCategoryLabel(entry, language, t);
+    return `${cat} — ${t(entry.doseLabelKey)}`;
+  };
+  const calendarEvent =
+    isReminderSection(section) && !item.conditionalNextDose
+      ? calendarEventsFromRecommendations([item], actionLabelFor)[0] ?? null
+      : null;
+  const showActionBlock = reminderLayout.separateReminderBlockBelow || Boolean(calendarEvent);
 
   return (
+    <div className={VACCINE_RECOMMENDATION_STACK_CLASS}>
     <article className={VACCINE_RESULT_CARD_CLASS}>
       <p className="vaccine-checker-review-label">{categoryLabel}</p>
       {productLabel && (
@@ -167,7 +194,35 @@ function RecommendationCard({
           {t('resultLatestDate')}: {formatDate(item.latestDate, language)}
         </p>
       )}
+      {supplementalScheduleDate && (
+        <p className="vaccine-checker-help">{formatDate(supplementalScheduleDate, language)}</p>
+      )}
     </article>
+    {showActionBlock && (
+      <div className={REMINDER_BLOCK_SHELL_CLASS}>
+        <RecommendationReminderActions
+          item={item}
+          checkerInput={checkerInput}
+          allReminderItems={allReminderItems}
+          language={language}
+          t={t}
+          labelFor={actionLabelFor}
+          refreshToken={reminderRefreshToken}
+          onRemindersChanged={onRemindersChanged}
+          calendarAction={
+            calendarEvent ? (
+              <ResultsCalendarActions
+                event={calendarEvent}
+                addLabel={t('addToCalendar')}
+                addedLabel={t('calendarEventAdded')}
+                language={language}
+              />
+            ) : null
+          }
+        />
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -179,6 +234,9 @@ function ResultsSection({
   language,
   referenceDate,
   checkerInput,
+  allReminderItems,
+  reminderRefreshToken,
+  onRemindersChanged,
 }: {
   title: string;
   items: VaccineRecommendation[];
@@ -187,6 +245,9 @@ function ResultsSection({
   language: 'en' | 'ar';
   referenceDate: Date;
   checkerInput: NonNullable<ReturnType<typeof wizardStateToCheckerInput>>;
+  allReminderItems: VaccineRecommendation[];
+  reminderRefreshToken: number;
+  onRemindersChanged: () => void;
 }) {
   if (items.length === 0) {
     return null;
@@ -204,6 +265,9 @@ function ResultsSection({
           section={section}
           referenceDate={referenceDate}
           checkerInput={checkerInput}
+          allReminderItems={allReminderItems}
+          reminderRefreshToken={reminderRefreshToken}
+          onRemindersChanged={onRemindersChanged}
         />
       ))}
     </section>
@@ -226,6 +290,10 @@ export function ResultsStep({
   }, [checkerInput]);
 
   const referenceDate = checkerInput?.referenceDate ?? new Date();
+  const [reminderRefreshToken, setReminderRefreshToken] = useState(0);
+  const onRemindersChanged = useCallback(() => {
+    setReminderRefreshToken((value) => value + 1);
+  }, []);
 
   const needsReviewItems = useMemo(
     () =>
@@ -249,6 +317,12 @@ export function ResultsStep({
     () => filterRecommendationsForResultsDisplay(results?.upcoming ?? []),
     [results?.upcoming]
   );
+
+  const allReminderItems = useMemo(
+    () => [...displayedDueNow, ...displayedEligibleNow, ...displayedUpcoming],
+    [displayedDueNow, displayedEligibleNow, displayedUpcoming]
+  );
+
   const displayedCompleted = useMemo(
     () => filterRecommendationsForResultsDisplay(results?.completed ?? []),
     [results?.completed]
@@ -444,6 +518,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
 
                 <ResultsSection
@@ -454,6 +531,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
 
                 <ResultsSection
@@ -464,6 +544,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
 
                 <ResultsSection
@@ -474,6 +557,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
 
                 <ResultsSection
@@ -484,6 +570,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
 
                 <ResultsSection
@@ -494,6 +583,9 @@ export function ResultsStep({
                   language={language}
                   referenceDate={referenceDate}
                   checkerInput={checkerInput}
+                  allReminderItems={allReminderItems}
+                  reminderRefreshToken={reminderRefreshToken}
+                  onRemindersChanged={onRemindersChanged}
                 />
               </>
             )}
