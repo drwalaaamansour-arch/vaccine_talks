@@ -396,6 +396,81 @@ function appendPcvSevenToElevenBoosterConditional(
   );
 }
 
+function getVaxneuvanceConditionalBoosterWindow(
+  ctx: RuleContext,
+  projectedDose2Date: Date
+): { windowStart: Date; windowEnd: Date } {
+  return {
+    windowStart: laterOf(addMonths(ctx.dob, 11), addMonths(projectedDose2Date, 2)),
+    windowEnd: addMonths(ctx.dob, 15),
+  };
+}
+
+function appendVaxneuvanceBoosterConditional(
+  recommendations: VaccineRecommendation[],
+  ctx: RuleContext,
+  conditionalItems: VaccineRecommendation[]
+): void {
+  const history = ctx.getHistory('pneumococcal');
+  if (!history || history.product !== 'vaxneuvance') {
+    return;
+  }
+
+  const doseCount = Math.max(history.doseDates.length, history.numberOfDoses ?? 0);
+  if (doseCount !== 1) {
+    return;
+  }
+
+  const firstDoseDate = history.doseDates[0] ?? history.firstDoseDate;
+  if (!firstDoseDate || ageInMonthsAt(ctx.dob, firstDoseDate) >= 7) {
+    return;
+  }
+
+  if (
+    recommendations.some(
+      (item) =>
+        item.vaccineCategory === 'pneumococcal' &&
+        item.product === 'vaxneuvance' &&
+        item.doseLabelKey === 'doseLabel_booster'
+    )
+  ) {
+    return;
+  }
+
+  const dose2 = recommendations.find(
+    (item) =>
+      item.vaccineCategory === 'pneumococcal' &&
+      item.product === 'vaxneuvance' &&
+      item.doseLabelKey === 'doseLabel_dose2' &&
+      (item.status === 'due-now' || item.status === 'eligible-now')
+  );
+  if (!dose2) {
+    return;
+  }
+
+  const projectedDose2Date = startOfDay(ctx.input.referenceDate ?? ctx.today);
+  const { windowStart, windowEnd } = getVaxneuvanceConditionalBoosterWindow(
+    ctx,
+    projectedDose2Date
+  );
+
+  conditionalItems.push(
+    makeRecommendation({
+      id: `${dose2.id}-conditional-booster`,
+      vaccineCategory: 'pneumococcal',
+      product: 'vaxneuvance',
+      doseLabelKey: 'doseLabel_booster',
+      status: 'upcoming',
+      timingKind: 'RECOMMENDED_WINDOW',
+      windowStart: iso(windowStart),
+      windowEnd: iso(windowEnd),
+      noteKeys: [],
+      urgency: 20,
+      conditionalNextDose: true,
+    })
+  );
+}
+
 function appendMenBBoosterConditional(
   recommendations: VaccineRecommendation[],
   ctx: RuleContext,
@@ -505,6 +580,7 @@ export function buildConditionalUpcomingRecommendations(
   appendMenAcwyInfantBoosterConditional(recommendations, ctx, conditionalItems);
   appendMenBBoosterConditional(recommendations, ctx, conditionalItems);
   appendPcvSevenToElevenBoosterConditional(recommendations, ctx, conditionalItems);
+  appendVaxneuvanceBoosterConditional(recommendations, ctx, conditionalItems);
 
   return conditionalItems;
 }
